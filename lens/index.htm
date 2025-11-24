@@ -1,0 +1,254 @@
+<html>
+
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<style>
+body {
+  background-color:#fff9c4;
+  font-family: "Comic Sans MS", "Chalkboard SE", sans-serif;
+}
+
+/* 0cm=80px; 20cm=194px; 100cm=650px */
+#divLamp      { position:absolute; left:10;  top:180; text-align:center; }
+#divLens      { position:absolute; left:194; top:180; text-align:center; }
+#divScreen    { position:absolute; left:308; top:80;  text-align:center; }
+#divMetreRule { position:absolute; left:40;  top:350; }
+#divEye       { position:absolute; left:640; top:200; text-align:center;}
+#divPanel     { position:absolute; left:20; top:400;  }
+#divBigScreenLabel { position:absolute; left:720; top:20;  }
+#divBigScreen {
+  position:absolute; left:720; top:50;
+  width:300; height:400;
+  background-image: url("img/bigscreen.png");
+  text-align: center;
+  margin: 0 auto;
+  line-height:400px;
+  overflow: hidden;
+}
+#divBigScreenText {
+  font-size:100px; font-family: "Arial", sans-serif;
+  color:rgba(255,0,0,1);
+	-webkit-transform: rotate(180deg);
+	-moz-transform: rotate(180deg);
+	-o-transform: rotate(180deg);
+  filter: blur(0px);
+  -webkit-filter: blur(0px);
+}
+/*
+#divBigScreenText {
+  font-size:100px; font-family: "Arial", sans-serif;
+  color:transparent; text-shadow: 0 0 5px rgba(255,0,0,0.5);
+}
+*/
+#rangeU       { width:150px; }
+#rangeS       { width:150px; }
+
+</style>
+
+<div id="divLamp">
+  lamp<br>
+  <img src="img/lamp.png">
+</div>
+
+<div id="divLens">
+  lens<br>
+  <img src="img/lens.png">
+</div>
+
+<div id="divScreen">
+  screen<br>
+  <img src="img/screen.png">
+</div>
+
+<div id="divMetreRule">
+  <img src="img/metrerule.png">
+</div>
+
+<div id="divEye">
+  observer<br>
+  <img src="img/eye.png">
+</div>
+
+<div id="divBigScreenLabel">
+  What the observer sees:
+</div>
+
+<div id="divBigScreen">
+  <div id="divBigScreenText">4</div>
+</div>
+
+<div id="divPanel">
+<table>
+  <tr>
+    <td>Focal Length</td><td>10 cm</td>
+    <td>Auto-focus? </td><td><input id="checkboxAuto" type="checkbox" checked onchange="autoFocusChange()"></td>
+  </tr>
+  <tr>
+    <td>Lens position</td><td><input id="rangeU" type="range" min="1" max="50" value=20 oninput="slideUChange()"></td>
+    <td>Screen position</td><td><input id="rangeS" type="range" min="1" max="60" value=20 oninput="slideSChange()"></td>
+  </tr>
+  <tr>
+    <td>Object distance =</td><td><div id="divU">20 cm</div></td>
+    <td><span id="labelImageDistance">Image distance =</span><span id="labelScreenDistance" style="display:none;">Screen distance =</span></td><td><div id="divV">20 cm</div><div id="divScreenDistance" style="display:none;">20 cm</div></td>
+  </tr>
+  <tr>
+    <td>Object height =</td><td><div id="divHo">5 cm</div></td>
+    <td><span id="labelImageHeight">Image height =</span></td><td><div id="divHi">5 cm</div></td>
+  </tr>
+</table>
+<h6 style="color:#999999">Created by Harry Lau, 2017</h6>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
+<script language="javascript">
+var focal = 10;
+var auto = true;
+var screenPos = 20; // Current screen position in manual mode
+
+function autoFocusChange() {
+  auto = $("#checkboxAuto").prop("checked");
+  
+  if (auto) {
+    // Auto-focus mode: show image distance and height
+    $("#labelImageDistance").show();
+    $("#labelScreenDistance").hide();
+    $("#divV").show();
+    $("#divScreenDistance").hide();
+    $("#labelImageHeight").show();
+    $("#divHi").show();
+    $("#rangeS").prop("disabled", true);
+    slideUChange(); // Recalculate with auto-focus
+  } else {
+    // Manual mode: show screen distance, hide image height
+    $("#labelImageDistance").hide();
+    $("#labelScreenDistance").show();
+    $("#divV").hide();
+    $("#divScreenDistance").show();
+    $("#labelImageHeight").hide();
+    $("#divHi").hide();
+    $("#rangeS").prop("disabled", false);
+    
+    // When switching to manual mode, set screen position to current image distance
+    var u = parseInt($("#rangeU").val());
+    var v = parseFloat(1/(1/focal-1/u));
+    screenPos = Math.max(1, Math.min(60, Math.round(Math.abs(v)))); // Constrain to slider range
+    $("#rangeS").val(screenPos);
+    slideUChange();
+  }
+}
+
+function slideSChange() {
+  if (!auto) {
+    screenPos = parseInt($("#rangeS").val());
+    slideUChange();
+  }
+}
+
+function slideUChange() {
+  var u = parseInt($("#rangeU").val());
+  $("#divU").text(u+" cm");
+  $("#divLens").css("left",80+u*5.7);
+  
+  var v = parseFloat(1/(1/focal-1/u));
+  var m = Math.abs(v/u);
+  
+  var actualScreenPos, blurAmount = 0;
+  
+  if (auto) {
+    // Auto-focus mode: screen follows optimal image distance
+    actualScreenPos = u + v;
+    // Update slider to show the correct image distance (v), not total distance (u+v)
+    $("#rangeS").val(Math.max(1, Math.min(60, Math.round(Math.abs(v)))));
+    
+    // Display image distance and height
+    $("#divV").text(Math.round(v*10)/10+" cm");
+    $("#divHi").text(Math.round(m*5*10)/10+" cm");
+  } else {
+    // Manual focus mode: screen position is user-controlled
+    actualScreenPos = u + screenPos;
+    
+    // Display screen distance (which is the image distance v, not the total distance)
+    $("#divScreenDistance").text(screenPos+" cm");
+    
+    // Blur calculation will be done later based on whether image is real or virtual
+  }
+  
+  if (u >= focal) {
+    $("#divScreen").show();
+    $("#divBigScreenText").css("color",'rgba(255,0,0,1)');
+    $("#divBigScreenText").css("text-shadow",'');
+    
+    if (u == focal) {
+      m=30;
+      if (auto) {
+        $("#divV").text("at infinity");
+        $("#divHi").text("N/A");
+        $("#divBigScreenText").css("color",'transparent');
+        $("#divBigScreenText").css("text-shadow",'0 0 5px rgba(255,0,0,0.5)');
+        blurAmount = 0; // Special case for infinity focus
+      } else {
+        // Manual mode at focal length - heavy blur since optimal is at infinity
+        blurAmount = 8;
+      }
+    }
+    
+    $("#divScreen").css("left",80+actualScreenPos*5.7);
+    $("#divBigScreen").css("background-image", 'url("img/bigscreen.png")');
+    $("#divBigScreenText").css("font-size",m*100);
+    $("#divBigScreenText").css("-webkit-transform",'rotate(180deg)');
+    $("#divBigScreenText").css("-moz-transform",'rotate(180deg)');
+    $("#divBigScreenText").css("-o-transform",'rotate(180deg)');
+  }
+  
+  if (u < focal) {
+    $("#divScreen").hide();
+    $("#divBigScreen").css("background-image","none");
+    $("#divBigScreenText").css("color",'rgba(255,0,0,0.6)');
+    $("#divBigScreenText").css("text-shadow",'');
+    $("#divBigScreenText").css("font-size",m*100);
+    $("#divBigScreenText").css("-webkit-transform",'rotate(0deg)');
+    $("#divBigScreenText").css("-moz-transform",'rotate(0deg)');
+    $("#divBigScreenText").css("-o-transform",'rotate(0deg)');
+    
+    if (!auto) {
+      // In manual mode with virtual image, hide screen controls since no screen can capture virtual image
+      $("#rangeS").hide();
+      $("td:contains('Screen position')").hide();
+      $("#labelScreenDistance").hide();
+      $("#divScreenDistance").hide();
+      blurAmount = 0; // No blur for virtual images in manual mode
+    } else {
+      // In auto mode with virtual image, keep showing image distance and height
+      blurAmount = 0; // No blur in auto mode
+    }
+  } else {
+    // Real image case - show screen controls in manual mode
+    if (!auto) {
+      $("#rangeS").show();
+      $("td:contains('Screen position')").show();
+      $("#labelScreenDistance").show();
+      $("#divScreenDistance").show();
+      // Calculate blur based on deviation from optimal focus
+      var optimalImageDistance = Math.abs(v);
+      var deviation = Math.abs(screenPos - optimalImageDistance);
+      blurAmount = Math.min(deviation * 0.5, 10); // Max blur of 10px
+    }
+  }
+  
+  // Apply blur effect
+  $("#divBigScreenText").css("filter", "blur(" + blurAmount + "px)");
+  $("#divBigScreenText").css("-webkit-filter", "blur(" + blurAmount + "px)");
+}
+
+// Initialize on page load
+$(document).ready(function() {
+  autoFocusChange(); // Set initial display state
+  slideUChange();
+});
+</script>
+</script>
+
+</html>

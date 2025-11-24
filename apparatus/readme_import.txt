@@ -1,0 +1,1 @@
+Refer to MCResponse, or just copy the imported MCResponse DB and then delete the last 3 columns (login focus timestamp).

@@ -1,0 +1,286 @@
+<!DOCTYPE HTML>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 10px;
+        padding: 0px;
+      }
+      .buttondiv1 {
+        width: 160px;
+        margin: 5px;
+        padding: 4px;
+        border-style:dashed;
+        border-width:3px;
+        border-color:#777777;
+        background-color: #dddddd;
+        font: 20px sans-serif;
+      }
+      .buttondiv1:hover {
+        border-color:#7777ff;
+      }
+      .buttondiv2 {
+        width: 160px;
+        margin: 5px;
+        padding: 4px;
+        border-style:dashed;
+        border-width:3px;
+        border-color:#777777;
+        background-color: #dddddd;
+        font: 20px sans-serif;
+      }
+      .buttondiv2:hover {
+        border-color:#7777ff;
+      }
+      .buttondiv3 {
+        width: 160px;
+        margin: 5px;
+        padding: 4px;
+        border-style:dashed;
+        border-width:3px;
+        border-color:#777777;
+        background-color: #ddeedd;
+        font: 18px sans-serif;
+      }
+      .buttondiv3:hover {
+        border-color:#77ff77;
+      }
+    </style>
+  </head>
+  <body onload="drawRays();">
+  <div id="myDiv" width="90" height="90" style="display:none;">
+    <canvas id="torchCanvas" width="90" height="90"></canvas>
+  </div>
+  
+  <table>
+  <td>
+    <canvas id="myCanvas" width="700" height="600" style="border:1px solid #d3d3d3;"></canvas>
+
+    <script>
+      var canvas = document.getElementById('myCanvas');
+      var torchCanvas = document.getElementById('torchCanvas');
+      var button1 = document.getElementsByClassName('buttondiv1');
+      var button2 = document.getElementsByClassName('buttondiv2');
+      var torchPosX = 250;
+      var torchPosY = 50;
+      var n1 = 1;
+      var n2 = 1.33;
+      var showray = true;
+    
+      function getMousePos(canvas, evt) {
+        var rect = canvas.getBoundingClientRect();
+        return {
+          x: evt.clientX - rect.left,
+          y: evt.clientY - rect.top
+        };
+      }
+
+
+      function drawRays() {
+        var imageObj = new Image();
+        imageObj.src = 'torch.png';
+
+        // Rotate the torch canvas, prepare to be drawn
+        var ctx2 = torchCanvas.getContext('2d');
+        ctx2.clearRect(0, 0, torchCanvas.width, torchCanvas.height);
+        if (torchPosY < 300) {
+          // from n1 to n2
+          var type = 1;
+          var r_angle = Math.PI+Math.atan((torchPosX-350)/(300-torchPosY));
+          var angle = Math.abs(r_angle/Math.PI*180-180);
+        }
+        else {
+          // from n2 to n1
+          var type = 2;
+          var r_angle = Math.atan((torchPosX-350)/(300-torchPosY));
+          var angle = Math.abs(r_angle/Math.PI*180);
+        }
+        // rotate the image
+        ctx2.translate(torchCanvas.width/2,torchCanvas.height/2);
+        ctx2.rotate(r_angle);
+        ctx2.drawImage(imageObj,-imageObj.width/2,-imageObj.height/2);
+        ctx2.rotate(-r_angle);
+        ctx2.translate(-torchCanvas.width/2,-torchCanvas.height/2);
+        // calculate the angle of refraction
+        if (type==1) {
+          if ( ((n1*Math.sin(r_angle-Math.PI)/n2) > -1) && ((n1*Math.sin(r_angle-Math.PI)/n2) < 1) ) {
+            var r_theta = Math.asin(n1*Math.sin(r_angle-Math.PI)/n2);
+            var theta = Math.abs(r_theta/Math.PI*180);
+            var refractX = 350-300*Math.tan(r_theta);
+            var refractY = 600;
+            var itextY = 290;
+            var rtextY = 340;
+          }
+          else {
+            var refractX = (torchPosX-350)/(torchPosY-300)*(600-300)+350;
+            var refractY = 0;
+            var itextY = 290;
+          }
+        }
+        else if (type==2) {
+          if ( ((n2*Math.sin(r_angle-Math.PI)/n1) > -1) && ((n2*Math.sin(r_angle-Math.PI)/n1) < 1) ) {
+            var r_theta = Math.asin(n2*Math.sin(r_angle-Math.PI)/n1);
+            var theta = Math.abs(r_theta/Math.PI*180);
+            var refractX = 350-300*Math.tan(r_theta);
+            var refractY = 0;
+            var itextY = 340;
+            var rtextY = 290;
+          }
+          // total internal reflection
+          else {
+            var refractX = 700-torchPosX;
+            var refractY = torchPosY;
+            var refractX = (700-torchPosX-350)/(torchPosY-300)*(600-300)+350;
+            var refractY = 600;
+            var itextY = 340;
+          }
+        }
+        
+        // Clear the main canvas area
+        var ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      
+        // color of media
+        ctx.fillStyle="#"+Math.round(255-96*(n1-1)).toString(16)+Math.round(255-96*(n1-1)).toString(16)+Math.round(255-32*(n1-1)).toString(16);
+        ctx.fillRect(0,0,700,300);
+        ctx.fillStyle="#"+Math.round(255-96*(n2-1)).toString(16)+Math.round(255-96*(n2-1)).toString(16)+Math.round(255-32*(n2-1)).toString(16);
+        ctx.fillRect(0,300,700,600);
+       
+        // Border between 2 media
+        ctx.beginPath();
+        ctx.moveTo(0,300);
+        ctx.lineTo(700,300);
+        ctx.lineWidth=3;
+        ctx.strokeStyle="black";
+        ctx.stroke();
+        
+                
+        // Normal
+        ctx.beginPath();
+        for (var i=160;i<440;i=i+20) {
+          ctx.moveTo(350,i);
+          ctx.lineTo(350,i+10);
+        }
+        ctx.lineWidth=1;
+        ctx.strokeStyle="black";
+        ctx.stroke();
+
+        // incident ray
+        ctx.beginPath();
+        ctx.moveTo(torchPosX,torchPosY);
+        ctx.lineTo(350,300);
+        ctx.lineWidth=2;
+        ctx.strokeStyle="red";
+        ctx.stroke();
+
+        // refracted ray
+        if (showray) {
+          ctx.beginPath();
+          ctx.moveTo(350,300);
+          ctx.lineTo(refractX,refractY);
+          ctx.lineWidth=2;
+          ctx.strokeStyle="red";
+          ctx.stroke();
+        }
+
+        // angle of incidence and refraction
+        ctx.font = '30px sans-serif';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle="black";
+//        ctx.fillText('i = '+Math.round(angle)+'° , '+Math.round(r_angle/3.1415*180), 10, itextY);
+//        ctx.fillText('r = '+Math.round(theta)+'° , '+Math.round(r_theta/3.1415*180), 10, rtextY);
+        ctx.fillText('i = '+Math.round(angle)+'°', 10, itextY);
+        if (showray)
+          ctx.fillText('r = '+Math.round(theta)+'°', 10, rtextY);
+/*
+        ctx.moveTo(350,300);
+        if (0.5*Math.PI+r_angle>1.5*Math.PI)
+          ctx.arc(350,300,40,1.5*Math.PI,0.5*Math.PI+r_angle);
+        else
+          ctx.arc(350,300,40,0.5*Math.PI+r_angle,1.5*Math.PI);
+        ctx.closePath();
+        ctx.fillStyle="blue";
+        ctx.fill();
+*/        
+        // torch
+        ctx.drawImage(torchCanvas, torchPosX-torchCanvas.width/2,torchPosY-torchCanvas.width/2);
+
+      }
+      
+      function changen1(obj,n) {
+        for (var i=0;i<button1.length;i++) {
+          button1[i].style.background = "#dddddd";
+          button1[i].style.borderColor = "#777777";
+        }
+        obj.style.background = "#ffcccc";
+        obj.style.borderColor = "#ff7777";
+        n1 = n;
+        drawRays();
+      }
+
+      function changen2(obj,n) {
+        for (var i=0;i<button2.length;i++) {
+          button2[i].style.background = "#dddddd";
+          button2[i].style.borderColor = "#777777";
+        }
+        obj.style.background = "#ffcccc";
+        obj.style.borderColor = "#ff7777";
+        n2 = n;
+        drawRays();
+      }
+
+      function showhide() {
+        var btn = document.getElementById('showhidebtn');
+        if (showray) {
+          showray = false;
+          btn.innerHTML = "Show refracted ray";
+          btn.style.background = "#ccffcc";
+        }
+        else {
+          showray = true;
+          btn.innerHTML = "Hide refracted ray";
+          btn.style.background = "#ddeedd";
+        }
+        drawRays();        
+      }
+      
+      canvas.addEventListener('click', clickFunc, false);
+      function clickFunc(e) {
+        var mousePos = getMousePos(canvas, e);
+        torchPosX = mousePos.x;
+        torchPosY = mousePos.y;
+        drawRays();
+      }
+
+    </script>
+  </td>
+  
+  <td>
+  <span style="font: 20px sans-serif;">medium 1:</span>
+  <div class="buttondiv1" style="border-color:#ff7777;background-color:#ffcccc;" onclick="changen1(this,1);">air/vacuum (n=1)</div>
+  <div class="buttondiv1" onclick="changen1(this,1.33);">water (n=1.33)</div>
+  <div class="buttondiv1" onclick="changen1(this,1.5);">perspex (n=1.5)</div>
+  <div class="buttondiv1" onclick="changen1(this,1.5);">glass (n=1.5)</div>
+  <div class="buttondiv1" onclick="changen1(this,2.42);">diamond (n=2.42)</div>
+  <div class="buttondiv1" onclick="changen1(this,1.2);">Medium X (n=?)</div>
+  <br>
+  
+  <span style="font: 20px sans-serif;">medium 2:</span>
+  <div class="buttondiv2" onclick="changen2(this,1);">air/vacuum (n=1)</div>
+  <div class="buttondiv2" style="border-color:#ff7777;background-color:#ffcccc;" onclick="changen2(this,1.33);">water (n=1.33)</div>
+  <div class="buttondiv2" onclick="changen2(this,1.5);">perspex (n=1.5)</div>
+  <div class="buttondiv2" onclick="changen2(this,1.5);">glass (n=1.5)</div>
+  <div class="buttondiv2" onclick="changen2(this,2.42);">diamond (n=2.42)</div>
+  <div class="buttondiv2" onclick="changen2(this,1.95);">Medium Y (n=?)</div> 
+  <br>
+  
+  <div id="showhidebtn" class="buttondiv3" onclick="showhide();">Hide refracted ray</div>
+
+  </td>
+  </table>
+  
+Created by Harry Lau, 2013
+</body>
+</html>
